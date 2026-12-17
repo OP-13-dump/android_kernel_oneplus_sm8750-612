@@ -34,3 +34,10 @@ subdir-y += tesla
 subdir-y += ti
 subdir-y += toshiba
 subdir-y += xilinx
+
+# ANDROID: Lineage inline build. With the soc-repo Kconfig tree
+# (KCONFIG_EXT_PREFIX), build only the Qualcomm/OnePlus devicetrees that
+# vendor links to (kernel_platform/qcom/opensource/devicetree).
+ifneq ($(KCONFIG_EXT_PREFIX),)
+subdir-y := $(if $(wildcard $(src)/vendor/Makefile),vendor)
+endif
