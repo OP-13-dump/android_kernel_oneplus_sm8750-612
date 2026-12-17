@@ -645,7 +645,8 @@ export KBUILD_CFLAGS CFLAGS_KERNEL CFLAGS_MODULE
 # build (paths relative to srctree, .ko or .o, # comments allowed); see
 # KBUILD_INTREE_MODULES in scripts/Makefile.lib.
 ifdef KBUILD_INTREE_MODULES_LIST
-export KBUILD_INTREE_MODULES := $(shell sed -e 's/\#.*//' -e 's/\.ko$$/.o/' $(KBUILD_INTREE_MODULES_LIST))
+$(if $(wildcard $(KBUILD_INTREE_MODULES_LIST)),,$(error KBUILD_INTREE_MODULES_LIST=$(KBUILD_INTREE_MODULES_LIST) does not exist))
+export KBUILD_INTREE_MODULES :=$(shell sed -e 's/\#.*//' -e 's/\.ko$$/.o/' $(KBUILD_INTREE_MODULES_LIST))
 endif
 export KBUILD_RUSTFLAGS RUSTFLAGS_KERNEL RUSTFLAGS_MODULE KBUILD_RUSTFLAGS_OPTION_CHKS
 export KBUILD_AFLAGS AFLAGS_KERNEL AFLAGS_MODULE
@@ -1209,7 +1210,15 @@ quiet_cmd_headers_install = INSTALL $(INSTALL_HDR_PATH)/include
       cmd_headers_install = \
 	mkdir -p $(INSTALL_HDR_PATH); \
 	rsync -mrl --include='*/' --include='*\.h' --exclude='*' \
-	$(hdr-prefix)usr/include $(INSTALL_HDR_PATH);
+	$(hdr-prefix)usr/include $(INSTALL_HDR_PATH); \
+	$(if $(inline-uapi),$(CONFIG_SHELL) $(inline-uapi) $(INSTALL_HDR_PATH)/include $(srctree) $(abspath $(srctree)/../soc-repo);)
+
+# ANDROID: Lineage inline build of the kernel_platform layout. Its userspace
+# headers also carry soc-repo's and the techpacks' UAPI headers, installed by
+# sm8750-modules (kernel_platform/sm8750-modules). Lineage runs headers_install
+# without the kernel build's make flags, so this keys on that tree's presence;
+# Kleaf builds do not see it.
+inline-uapi := $(if $(KBUILD_EXTMOD),,$(wildcard $(srctree)/../sm8750-modules/scripts/inline/install_uapi.sh))
 
 PHONY += headers_install
 headers_install: headers
