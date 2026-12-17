@@ -17,6 +17,18 @@ KBUILD_RUSTFLAGS += $(subdir-rustflags-y)
 # only build the compiled-in version
 obj-m := $(filter-out $(obj-y),$(obj-m))
 
+# ANDROID: When the kernel is built together with an external tree that
+# replaces some in-tree drivers (Qualcomm's soc-repo through
+# KCONFIG_EXT_PREFIX), the shared .config enables those drivers in both.
+# KBUILD_INTREE_MODULES lists the in-tree modules to build, as objects
+# relative to srctree (drivers/block/virtio_blk.o); every other in-tree
+# module is skipped. Subdirectories are still descended into.
+ifdef KBUILD_INTREE_MODULES
+ifeq ($(KBUILD_EXTMOD),)
+obj-m := $(filter %/ $(patsubst $(obj)/%,%,$(filter $(obj)/%,$(KBUILD_INTREE_MODULES))),$(obj-m))
+endif
+endif
+
 # Libraries are always collected in one lib file.
 # Filter out objects already built-in
 lib-y := $(filter-out $(obj-y), $(sort $(lib-y) $(lib-m)))
